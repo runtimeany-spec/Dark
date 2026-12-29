@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import {
   MONETAG_DEFAULT_DOMAIN,
   MONETAG_DEFAULT_SW_ZONE_ID,
+  MONETAG_ROOT_SW_PATH,
   MONETAG_SW_PATH,
   REGEX_MONETAG_DOMAIN,
   REGEX_MONETAG_PUBLISHER,
@@ -260,8 +261,12 @@ export function MonetagAdminPanel({
 
           <dl className="divide-y divide-white/10 text-xs">
             <div className="py-3 flex items-baseline justify-between gap-4">
-              <dt className="text-[#857E70]">Uploaded SW File</dt>
+              <dt className="text-[#857E70]">Uploaded Source</dt>
               <dd className="font-mono text-[#F5F3EE] truncate">{MONETAG_SW_PATH}</dd>
+            </div>
+            <div className="py-3 flex items-baseline justify-between gap-4">
+              <dt className="text-[#857E70]">Root Worker</dt>
+              <dd className="font-mono text-[#F5F3EE] truncate">{MONETAG_ROOT_SW_PATH}</dd>
             </div>
             <div className="py-3 flex items-baseline justify-between gap-4">
               <dt className="text-[#857E70]">SW Configuration</dt>

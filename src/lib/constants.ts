@@ -24,7 +24,7 @@ export const REGEX_MONETAG_ZONE = /^[0-9]{0,20}$/;
 
 // Verified values directly from user-uploaded /public/assets/aistudio/sw_fabbdc05.js
 export const MONETAG_SW_PATH = '/assets/aistudio/sw_fabbdc05.js';
-export const MONETAG_SW_SCOPE = '/assets/aistudio/';
+export const MONETAG_ROOT_SW_PATH = '/sw.js';
 export const MONETAG_DEFAULT_DOMAIN = '5gvci.com';
 export const MONETAG_DEFAULT_SW_ZONE_ID = '12599073';
 

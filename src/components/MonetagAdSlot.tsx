@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import {
+  MONETAG_ROOT_SW_PATH,
   MONETAG_SW_PATH,
-  MONETAG_SW_SCOPE,
   REGEX_MONETAG_DOMAIN,
   REGEX_MONETAG_ZONE,
 } from '../lib/constants';
 import type { MonetagConfig, MonetagSwStatus } from '../lib/types';
 
 /**
- * Automatically registers the user's exact uploaded Monetag service worker file
- * (/assets/aistudio/sw_fabbdc05.js · domain 5gvci.com · zone 12599073) on the
- * public gallery without requiring any manual ON/OFF switch or toggle control.
+ * Automatically registers the exact byte-for-byte Monetag service worker uploaded at
+ * /assets/aistudio/sw_fabbdc05.js (served at root /sw.js for Monetag domain verification:
+ * domain "5gvci.com", zoneId 12599073).
+ * Deduplicates prior registrations so only ONE Monetag service worker ever runs.
+ * Contains zero manual ON/OFF switches or toggle controls.
  */
 export function useMonetagServiceWorker(
   config: MonetagConfig,
@@ -34,25 +36,43 @@ export function useMonetagServiceWorker(
 
     if (!canRegister) {
       setStatus('idle');
-      setMessage('Waiting for public gallery view.');
+      setMessage('Active on public gallery only.');
       return;
     }
 
     let cancelled = false;
 
-    const registerAutomatically = async () => {
+    const registerOnce = async () => {
       try {
         setStatus('registering');
-        setMessage('Loading Monetag service worker…');
+        setMessage('Verifying uploaded Monetag service worker…');
 
-        const reg = await navigator.serviceWorker.register(MONETAG_SW_PATH, {
-          scope: MONETAG_SW_SCOPE,
+        // Remove any prior duplicate sub-scope registration from earlier turns
+        const existingRegs = await navigator.serviceWorker.getRegistrations();
+        for (const reg of existingRegs) {
+          const scriptUrl =
+            reg.active?.scriptURL || reg.installing?.scriptURL || reg.waiting?.scriptURL || '';
+          if (scriptUrl.includes(MONETAG_SW_PATH)) {
+            await reg.unregister();
+          }
+        }
+
+        // Verify the exact uploaded file is reachable before registering
+        const verifyRes = await fetch(MONETAG_ROOT_SW_PATH, { cache: 'no-store' });
+        if (!verifyRes.ok) {
+          throw new Error(`Monetag worker file returned HTTP ${verifyRes.status}`);
+        }
+
+        const reg = await navigator.serviceWorker.register(MONETAG_ROOT_SW_PATH, {
+          scope: '/',
           updateViaCache: 'none',
         });
 
         if (!cancelled) {
           setStatus('registered');
-          setMessage(`Active (${reg.scope}) · Zone ${config.serviceWorkerZoneId} · ${config.domain}`);
+          setMessage(
+            `Loaded ${MONETAG_ROOT_SW_PATH} (scope ${reg.scope}) · Zone ${config.serviceWorkerZoneId} · ${config.domain}`
+          );
         }
       } catch (err) {
         if (!cancelled) {
@@ -66,7 +86,7 @@ export function useMonetagServiceWorker(
       }
     };
 
-    void registerAutomatically();
+    void registerOnce();
     return () => {
       cancelled = true;
     };
