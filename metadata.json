@@ -1,0 +1,6 @@
+{
+  "name": "DARK",
+  "description": "One photo. One owner. One legacy. The exclusive $10,000,000 USD digital masterpiece gallery presenting THE DARK KING with manual Bitcoin payment verification and protected archival delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,339 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedSignedIn() && (
+        request.auth.token.email == 'runtimeany@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 160 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidTxId(val) {
+      return val is string && val.size() == 64 && val.matches('^[0-9a-fA-F]{64}$');
+    }
+
+    function isValidBtcAddress(val) {
+      return val is string && val.size() >= 26 && val.size() <= 90 &&
+        val.matches('^(bc1[a-zA-HJ-NP-Z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$');
+    }
+
+    function isValidSafeQrDataUrl(val) {
+      return val is string && val.size() <= 280000 && (
+        val == '' ||
+        val.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$')
+      );
+    }
+
+    function isValidProofDataUrl(val) {
+      return val is string && val.size() >= 32 && val.size() <= 520000 &&
+        val.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidOptionalHttpsUrl(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https://[^\\s]+$')
+      );
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function hasApprovedDownload() {
+      return isVerifiedSignedIn() &&
+        exists(/databases/$(database)/documents/entitlements/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/entitlements/$(request.auth.uid)).data.granted == true &&
+        exists(/databases/$(database)/documents/config/public) &&
+        get(/databases/$(database)/documents/config/public).data.downloadsEnabled == true;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPublicConfig(data) {
+      return data.keys().hasAll([
+          'btcAddress', 'isPlaceholderAddress', 'customQrDataUrl',
+          'priceUsd', 'priceBtcNote', 'instructions',
+          'downloadsEnabled', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'btcAddress', 'isPlaceholderAddress', 'customQrDataUrl',
+          'priceUsd', 'priceBtcNote', 'instructions',
+          'downloadsEnabled', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidBtcAddress(data.btcAddress) &&
+        data.isPlaceholderAddress is bool &&
+        isValidSafeQrDataUrl(data.customQrDataUrl) &&
+        isNumber(data.priceUsd) && data.priceUsd > 0 && data.priceUsd <= 1000000000 &&
+        data.priceBtcNote is string && data.priceBtcNote.size() <= 160 &&
+        data.instructions is string && data.instructions.size() <= 1500 &&
+        data.downloadsEnabled is bool &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedBy);
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'id', 'buyerUid', 'buyerName', 'buyerEmail', 'txId',
+          'btcAmount', 'senderWallet', 'notes', 'status',
+          'downloadGranted', 'adminNote', 'hasScreenshot',
+          'screenshotMime', 'screenshotSize', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'buyerUid', 'buyerName', 'buyerEmail', 'txId',
+          'btcAmount', 'senderWallet', 'notes', 'status',
+          'downloadGranted', 'adminNote', 'hasScreenshot',
+          'screenshotMime', 'screenshotSize', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.buyerUid) &&
+        data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 120 &&
+        isValidEmail(data.buyerEmail) &&
+        isValidTxId(data.txId) &&
+        data.btcAmount is string && data.btcAmount.size() <= 32 &&
+        data.senderWallet is string && data.senderWallet.size() <= 100 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.status in ['under_review', 'approved', 'rejected'] &&
+        data.downloadGranted is bool &&
+        (data.downloadGranted == false || data.status == 'approved') &&
+        data.adminNote is string && data.adminNote.size() <= 500 &&
+        data.hasScreenshot is bool &&
+        data.screenshotMime in ['', 'image/png', 'image/jpeg', 'image/webp'] &&
+        isNumber(data.screenshotSize) && data.screenshotSize >= 0 && data.screenshotSize <= 520000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProofImage(data) {
+      return data.keys().hasAll(['buyerUid', 'dataUrl', 'mimeType', 'fileSize', 'createdAt']) &&
+        data.keys().hasOnly(['buyerUid', 'dataUrl', 'mimeType', 'fileSize', 'createdAt']) &&
+        isValidId(data.buyerUid) &&
+        isValidProofDataUrl(data.dataUrl) &&
+        data.mimeType in ['image/png', 'image/jpeg', 'image/webp'] &&
+        isNumber(data.fileSize) && data.fileSize > 0 && data.fileSize <= 520000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEntitlement(data) {
+      return data.keys().hasAll([
+          'buyerUid', 'submissionId', 'buyerEmail', 'buyerName',
+          'txId', 'granted', 'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'buyerUid', 'submissionId', 'buyerEmail', 'buyerName',
+          'txId', 'granted', 'updatedAt', 'updatedBy'
+        ]) &&
+        isValidId(data.buyerUid) &&
+        isValidId(data.submissionId) &&
+        isValidEmail(data.buyerEmail) &&
+        data.buyerName is string && data.buyerName.size() <= 120 &&
+        isValidTxId(data.txId) &&
+        data.granted is bool &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedBy);
+    }
+
+    function isValidVault(data) {
+      return data.keys().hasAll([
+          'title', 'edition', 'fileName', 'resolutionNote',
+          'sha256', 'externalDownloadUrl', 'certificateStatement',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'edition', 'fileName', 'resolutionNote',
+          'sha256', 'externalDownloadUrl', 'certificateStatement',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.edition is string && data.edition.size() >= 1 && data.edition.size() <= 60 &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 120 &&
+        data.resolutionNote is string && data.resolutionNote.size() <= 120 &&
+        data.sha256 is string && data.sha256.size() <= 64 &&
+        isValidOptionalHttpsUrl(data.externalDownloadUrl) &&
+        data.certificateStatement is string && data.certificateStatement.size() <= 800 &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedBy);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'addedAt', 'addedBy']) &&
+        data.keys().hasOnly(['uid', 'email', 'addedAt', 'addedBy']) &&
+        isValidId(data.uid) &&
+        isValidEmail(data.email) &&
+        data.addedAt is timestamp &&
+        isValidId(data.addedBy);
+    }
+
+    // --- Collection Rules ---
+
+    // Public configuration (no secrets, no private keys)
+    match /config/public {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidPublicConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidPublicConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'btcAddress', 'isPlaceholderAddress', 'customQrDataUrl',
+          'priceUsd', 'priceBtcNote', 'instructions',
+          'downloadsEnabled', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Payment proof submissions (PII restricted to owner and admin)
+    match /submissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isVerifiedSignedIn() && (
+        existing().buyerUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedSignedIn() && (
+        existing().buyerUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedSignedIn() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().id == submissionId &&
+        incoming().buyerUid == request.auth.uid &&
+        incoming().buyerEmail == request.auth.token.email &&
+        incoming().status == 'under_review' &&
+        incoming().downloadGranted == false &&
+        incoming().adminNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(submissionId) &&
+        isValidSubmission(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().buyerUid == existing().buyerUid &&
+        incoming().buyerEmail == existing().buyerEmail &&
+        incoming().txId == existing().txId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'downloadGranted', 'adminNote', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(submissionId);
+
+      // Isolated proof screenshot subcollection (Master Gate via parent submission)
+      match /proof/{proofDocId} {
+        allow get: if proofDocId == 'image' &&
+          isValidId(submissionId) &&
+          isVerifiedSignedIn() && (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/submissions/$(submissionId)) &&
+              get(/databases/$(database)/documents/submissions/$(submissionId)).data.buyerUid == request.auth.uid
+            )
+          );
+        allow list: if false;
+        allow create: if proofDocId == 'image' &&
+          isValidId(submissionId) &&
+          isVerifiedSignedIn() &&
+          isValidProofImage(incoming()) &&
+          incoming().buyerUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          existsAfter(/databases/$(database)/documents/submissions/$(submissionId)) &&
+          getAfter(/databases/$(database)/documents/submissions/$(submissionId)).data.buyerUid == request.auth.uid &&
+          getAfter(/databases/$(database)/documents/submissions/$(submissionId)).data.status == 'under_review' &&
+          getAfter(/databases/$(database)/documents/submissions/$(submissionId)).data.hasScreenshot == true;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(submissionId) && proofDocId == 'image';
+      }
+    }
+
+    // Download entitlements (issued strictly by admin)
+    match /entitlements/{buyerUid} {
+      allow get: if isValidId(buyerUid) && isVerifiedSignedIn() && (
+        request.auth.uid == buyerUid || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(buyerUid) &&
+        isValidEntitlement(incoming()) &&
+        incoming().buyerUid == buyerUid &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(buyerUid) &&
+        isValidEntitlement(incoming()) &&
+        incoming().buyerUid == existing().buyerUid &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'submissionId', 'buyerEmail', 'buyerName', 'txId', 'granted', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(buyerUid);
+    }
+
+    // Protected Master Vault (strictly gated by admin or verified granted entitlement + global switch)
+    match /vault/master {
+      allow get: if isAdmin() || hasApprovedDownload();
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidVault(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidVault(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'edition', 'fileName', 'resolutionNote',
+          'sha256', 'externalDownloadUrl', 'certificateStatement',
+          'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Additional administrator records
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedSignedIn() && (
+        request.auth.uid == adminUid || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(adminUid) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().uid == adminUid &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().addedAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

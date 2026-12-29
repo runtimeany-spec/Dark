@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #000000;
+  --color-onyx: #080808;
+  --color-charcoal: #11100e;
+  --color-gold: #d4af37;
+  --color-gold-bright: #e9cb63;
+  --color-gold-dim: #9f8123;
+  --color-ivory: #f5f3ee;
+  --color-champagne: #b8af9e;
+  --color-ash: #857e70;
+}
+
+@layer base {
+  html {
+    background-color: #000000;
+    color: #f5f3ee;
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #000000;
+    color: #f5f3ee;
+    overflow-x: hidden;
+  }
+
+  *:focus-visible {
+    outline: 1px solid #d4af37;
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.gold-hairline {
+  border-color: rgba(212, 175, 55, 0.22);
+}
+
+.gold-hairline-subtle {
+  border-color: rgba(212, 175, 55, 0.14);
+}
+
+.gold-shimmer-text {
+  background: linear-gradient(180deg, #f3e2a2 0%, #d4af37 52%, #a6821f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.drop-cap-gold::first-letter {
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  font-weight: 500;
+  line-height: 0.85;
+  float: left;
+  margin-right: 0.7rem;
+  margin-top: 0.15rem;
+  color: #d4af37;
+}
+
+.artwork-vignette {
+  mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000000 58%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 90% at 50% 50%, #000000 58%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

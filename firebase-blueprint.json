@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "PublicConfig": {
+      "title": "PublicConfig",
+      "description": "Public gallery configuration, Bitcoin receiving wallet address, optional QR image, payment instructions, and global download availability flag. Contains no private keys.",
+      "type": "object",
+      "properties": {
+        "btcAddress": {
+          "type": "string",
+          "minLength": 26,
+          "maxLength": 90,
+          "pattern": "^(bc1[a-zA-HJ-NP-Z0-9]{25,87}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$",
+          "description": "Public Bitcoin receiving address (never a private key or seed phrase)."
+        },
+        "isPlaceholderAddress": {
+          "type": "boolean",
+          "description": "True when the placeholder Bitcoin wallet address is still active."
+        },
+        "customQrDataUrl": {
+          "type": "string",
+          "maxLength": 280000,
+          "description": "Optional compressed PNG/JPEG/WebP data URL for a custom admin-uploaded QR code."
+        },
+        "priceUsd": {
+          "type": "number",
+          "description": "Listing price in USD."
+        },
+        "priceBtcNote": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Human-readable BTC settlement guidance."
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Manual Bitcoin settlement instructions displayed to buyers."
+        },
+        "downloadsEnabled": {
+          "type": "boolean",
+          "description": "Global switch enabling or pausing original artwork downloads."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated the configuration."
+        }
+      },
+      "required": [
+        "btcAddress",
+        "isPlaceholderAddress",
+        "customQrDataUrl",
+        "priceUsd",
+        "priceBtcNote",
+        "instructions",
+        "downloadsEnabled",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "Compact Bitcoin manual payment proof record submitted by an authenticated buyer for administrator blockchain verification.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "buyerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "txId": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-fA-F]{64}$",
+          "description": "Bitcoin on-chain transaction ID (64 hex characters)."
+        },
+        "btcAmount": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional reported BTC amount transferred."
+        },
+        "senderWallet": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Optional sending wallet address for cross-reference."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional buyer message for the administrator."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["under_review", "approved", "rejected"],
+          "description": "Verification status controlled strictly by admin."
+        },
+        "downloadGranted": {
+          "type": "boolean",
+          "description": "Whether original artwork download access has been granted by admin."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional administrator review note."
+        },
+        "hasScreenshot": {
+          "type": "boolean",
+          "description": "True when a compressed proof screenshot exists in the proof subcollection."
+        },
+        "screenshotMime": {
+          "type": "string",
+          "enum": ["", "image/png", "image/jpeg", "image/webp"]
+        },
+        "screenshotSize": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "buyerUid",
+        "buyerName",
+        "buyerEmail",
+        "txId",
+        "btcAmount",
+        "senderWallet",
+        "notes",
+        "status",
+        "downloadGranted",
+        "adminNote",
+        "hasScreenshot",
+        "screenshotMime",
+        "screenshotSize",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProofImage": {
+      "title": "ProofImage",
+      "description": "Isolated subcollection record holding the buyer's compressed payment screenshot data URL.",
+      "type": "object",
+      "properties": {
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 32,
+          "maxLength": 520000
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/png", "image/jpeg", "image/webp"]
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["buyerUid", "dataUrl", "mimeType", "fileSize", "createdAt"]
+    },
+    "DownloadEntitlement": {
+      "title": "DownloadEntitlement",
+      "description": "Admin-issued download authorization keyed by buyer UID, used by security rules to gate access to the protected master vault.",
+      "type": "object",
+      "properties": {
+        "buyerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "submissionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "buyerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "txId": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-fA-F]{64}$"
+        },
+        "granted": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "buyerUid",
+        "submissionId",
+        "buyerEmail",
+        "buyerName",
+        "txId",
+        "granted",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "MasterVault": {
+      "title": "MasterVault",
+      "description": "Protected original artwork delivery metadata and optional private archival download URL. Readable only by admins or buyers with an active granted entitlement while downloads are enabled.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "sha256": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "externalDownloadUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "certificateStatement": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "title",
+        "edition",
+        "fileName",
+        "resolutionNote",
+        "sha256",
+        "externalDownloadUrl",
+        "certificateStatement",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Optional additional administrator UIDs allowed to manage DARK alongside the bootstrapped primary admin email.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid", "email", "addedAt", "addedBy"]
+    }
+  },
+  "firestore": {
+    "/config/public": {
+      "schema": { "$ref": "#/entities/PublicConfig" },
+      "description": "Single public config document holding the Bitcoin receiving address, QR image, payment instructions, price, and download switch."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PaymentSubmission" },
+      "description": "Buyer Bitcoin payment proof submissions (compact metadata only)."
+    },
+    "/submissions/{submissionId}/proof/image": {
+      "schema": { "$ref": "#/entities/ProofImage" },
+      "description": "Isolated compressed payment proof screenshot for a submission."
+    },
+    "/entitlements/{buyerUid}": {
+      "schema": { "$ref": "#/entities/DownloadEntitlement" },
+      "description": "Admin-issued download entitlement unlocking access to the master vault."
+    },
+    "/vault/master": {
+      "schema": { "$ref": "#/entities/MasterVault" },
+      "description": "Protected archival artwork metadata and private delivery URL."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Additional authorized admin accounts."
+    }
+  }
+}
