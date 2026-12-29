@@ -6,6 +6,8 @@ import {
   MONETAG_DEFAULT_SW_ZONE_ID,
   MONETAG_ROOT_SW_PATH,
   MONETAG_SW_PATH,
+  MONETAG_TAG_SCRIPT_SRC,
+  MONETAG_TAG_ZONE_ID,
   REGEX_MONETAG_DOMAIN,
   REGEX_MONETAG_PUBLISHER,
   REGEX_MONETAG_ZONE,
@@ -260,6 +262,12 @@ export function MonetagAdminPanel({
           </div>
 
           <dl className="divide-y divide-white/10 text-xs">
+            <div className="py-3 flex items-baseline justify-between gap-4">
+              <dt className="text-[#857E70]">Head Tag Script</dt>
+              <dd className="font-mono text-[#D4AF37] truncate" title={MONETAG_TAG_SCRIPT_SRC}>
+                zone {MONETAG_TAG_ZONE_ID} · quge5.com
+              </dd>
+            </div>
             <div className="py-3 flex items-baseline justify-between gap-4">
               <dt className="text-[#857E70]">Uploaded Source</dt>
               <dd className="font-mono text-[#F5F3EE] truncate">{MONETAG_SW_PATH}</dd>

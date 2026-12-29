@@ -47,12 +47,12 @@ export function useMonetagServiceWorker(
         setStatus('registering');
         setMessage('Verifying uploaded Monetag service worker…');
 
-        // Remove any prior duplicate sub-scope registration from earlier turns
+        // Remove any prior duplicate sub-scope registrations so only root /sw.js runs
         const existingRegs = await navigator.serviceWorker.getRegistrations();
         for (const reg of existingRegs) {
           const scriptUrl =
             reg.active?.scriptURL || reg.installing?.scriptURL || reg.waiting?.scriptURL || '';
-          if (scriptUrl.includes(MONETAG_SW_PATH)) {
+          if (scriptUrl.includes('sw_fabbdc05.js') || scriptUrl.includes(MONETAG_SW_PATH)) {
             await reg.unregister();
           }
         }

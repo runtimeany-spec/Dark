@@ -22,11 +22,13 @@ export const REGEX_MONETAG_PUBLISHER = /^[a-zA-Z0-9_-]{0,64}$/;
 export const REGEX_MONETAG_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}$/;
 export const REGEX_MONETAG_ZONE = /^[0-9]{0,20}$/;
 
-// Verified values directly from user-uploaded /public/assets/aistudio/sw_fabbdc05.js
-export const MONETAG_SW_PATH = '/assets/aistudio/sw_fabbdc05.js';
+// Verified values directly from user-uploaded /public/assets/aistudio/sw__1__a3caa076.js
+export const MONETAG_SW_PATH = '/assets/aistudio/sw__1__a3caa076.js';
 export const MONETAG_ROOT_SW_PATH = '/sw.js';
 export const MONETAG_DEFAULT_DOMAIN = '5gvci.com';
-export const MONETAG_DEFAULT_SW_ZONE_ID = '12599073';
+export const MONETAG_DEFAULT_SW_ZONE_ID = '12599148';
+export const MONETAG_TAG_SCRIPT_SRC = 'https://quge5.com/88/tag.min.js';
+export const MONETAG_TAG_ZONE_ID = '329315';
 
 // Size bounds synchronized with firebase-blueprint.json and firestore.rules
 export const LIMITS = {
