@@ -194,6 +194,48 @@ service cloud.firestore {
         isValidId(data.addedBy);
     }
 
+    function isOptionalZoneId(val) {
+      return val is string && val.size() <= 20 && val.matches('^[0-9]*$');
+    }
+
+    function isValidMonetagConfig(data) {
+      return data.keys().hasAll([
+          'enabled', 'siteVerified', 'siteApproved', 'publisherId',
+          'domain', 'serviceWorkerZoneId', 'serviceWorkerEnabled',
+          'headerBannerEnabled', 'headerBannerZoneId',
+          'footerBannerEnabled', 'footerBannerZoneId',
+          'desktopAdEnabled', 'desktopAdZoneId',
+          'mobileAdEnabled', 'mobileAdZoneId',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.keys().hasOnly([
+          'enabled', 'siteVerified', 'siteApproved', 'publisherId',
+          'domain', 'serviceWorkerZoneId', 'serviceWorkerEnabled',
+          'headerBannerEnabled', 'headerBannerZoneId',
+          'footerBannerEnabled', 'footerBannerZoneId',
+          'desktopAdEnabled', 'desktopAdZoneId',
+          'mobileAdEnabled', 'mobileAdZoneId',
+          'updatedAt', 'updatedBy'
+        ]) &&
+        data.enabled is bool &&
+        data.siteVerified is bool &&
+        data.siteApproved is bool &&
+        data.publisherId is string && data.publisherId.size() <= 64 && data.publisherId.matches('^[a-zA-Z0-9_\\-]*$') &&
+        data.domain is string && data.domain.size() >= 4 && data.domain.size() <= 120 && data.domain.matches('^[a-z0-9.-]+\\.[a-z]{2,}$') &&
+        isOptionalZoneId(data.serviceWorkerZoneId) &&
+        data.serviceWorkerEnabled is bool &&
+        data.headerBannerEnabled is bool &&
+        isOptionalZoneId(data.headerBannerZoneId) &&
+        data.footerBannerEnabled is bool &&
+        isOptionalZoneId(data.footerBannerZoneId) &&
+        data.desktopAdEnabled is bool &&
+        isOptionalZoneId(data.desktopAdZoneId) &&
+        data.mobileAdEnabled is bool &&
+        isOptionalZoneId(data.mobileAdZoneId) &&
+        data.updatedAt is timestamp &&
+        isValidId(data.updatedBy);
+    }
+
     // --- Collection Rules ---
 
     // Public configuration (no secrets, no private keys)
@@ -212,6 +254,30 @@ service cloud.firestore {
           'btcAddress', 'isPlaceholderAddress', 'customQrDataUrl',
           'priceUsd', 'priceBtcNote', 'instructions',
           'downloadsEnabled', 'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if false;
+    }
+
+    // Monetag advertising configuration (public read for gallery gating, admin-only write, no secrets/scripts)
+    match /config/monetag {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isAdmin() &&
+        isValidMonetagConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidMonetagConfig(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled', 'siteVerified', 'siteApproved', 'publisherId',
+          'domain', 'serviceWorkerZoneId', 'serviceWorkerEnabled',
+          'headerBannerEnabled', 'headerBannerZoneId',
+          'footerBannerEnabled', 'footerBannerZoneId',
+          'desktopAdEnabled', 'desktopAdZoneId',
+          'mobileAdEnabled', 'mobileAdZoneId',
+          'updatedAt', 'updatedBy'
         ]);
       allow delete: if false;
     }

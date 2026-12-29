@@ -6,26 +6,31 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { ArtworkViewer } from './components/ArtworkViewer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Header } from './components/Header';
+import { MonetagAdSlot, useMonetagServiceWorker } from './components/MonetagAdSlot';
 import { PaymentSection } from './components/PaymentSection';
 import {
   ARTWORK_LABEL,
   ARTWORK_TITLE,
   BRAND_NAME,
   BRAND_TAGLINE,
+  DEFAULT_MONETAG_CONFIG,
   DEFAULT_PUBLIC_CONFIG,
   formatUsd,
 } from './lib/constants';
 import { auth, db } from './lib/firebase';
-import type { PublicConfig } from './lib/types';
+import type { MonetagConfig, PublicConfig } from './lib/types';
 
 function DarkApp() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [config, setConfig] = useState<PublicConfig>(DEFAULT_PUBLIC_CONFIG);
+  const [monetagConfig, setMonetagConfig] = useState<MonetagConfig>(DEFAULT_MONETAG_CONFIG);
   const [activeView, setActiveView] = useState<'gallery' | 'admin'>(() =>
     window.location.hash === '#admin' ? 'admin' : 'gallery'
   );
   const [paymentExpanded, setPaymentExpanded] = useState(false);
+
+  const swState = useMonetagServiceWorker(monetagConfig, activeView === 'gallery');
 
   // Sync Firebase Auth readiness
   useEffect(() => {
@@ -68,6 +73,44 @@ function DarkApp() {
       () => {
         // Keep safe default placeholder config if initial fetch is unavailable
         setConfig(DEFAULT_PUBLIC_CONFIG);
+      }
+    );
+    return unsubscribe;
+  }, []);
+
+  // Subscribe to Monetag advertising configuration (defaults strictly OFF until verified & approved)
+  useEffect(() => {
+    const unsubscribe = onSnapshot(
+      doc(db, 'config', 'monetag'),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as Partial<MonetagConfig>;
+          setMonetagConfig({
+            enabled: Boolean(data.enabled),
+            siteVerified: Boolean(data.siteVerified),
+            siteApproved: Boolean(data.siteApproved),
+            publisherId: data.publisherId ?? '',
+            domain: data.domain || DEFAULT_MONETAG_CONFIG.domain,
+            serviceWorkerZoneId: data.serviceWorkerZoneId ?? DEFAULT_MONETAG_CONFIG.serviceWorkerZoneId,
+            serviceWorkerEnabled:
+              typeof data.serviceWorkerEnabled === 'boolean' ? data.serviceWorkerEnabled : true,
+            headerBannerEnabled: Boolean(data.headerBannerEnabled),
+            headerBannerZoneId: data.headerBannerZoneId ?? '',
+            footerBannerEnabled: Boolean(data.footerBannerEnabled),
+            footerBannerZoneId: data.footerBannerZoneId ?? '',
+            desktopAdEnabled: Boolean(data.desktopAdEnabled),
+            desktopAdZoneId: data.desktopAdZoneId ?? '',
+            mobileAdEnabled: Boolean(data.mobileAdEnabled),
+            mobileAdZoneId: data.mobileAdZoneId ?? '',
+            updatedAt: data.updatedAt,
+            updatedBy: data.updatedBy,
+          });
+        } else {
+          setMonetagConfig(DEFAULT_MONETAG_CONFIG);
+        }
+      },
+      () => {
+        setMonetagConfig(DEFAULT_MONETAG_CONFIG);
       }
     );
     return unsubscribe;
@@ -128,12 +171,22 @@ function DarkApp() {
         {activeView === 'admin' ? (
           <AdminDashboard
             config={config}
+            monetagConfig={monetagConfig}
+            swStatus={swState.status}
+            swMessage={swState.message}
             user={user}
             authReady={authReady}
             onBackToGallery={() => navigateGallery()}
           />
         ) : (
           <>
+            {/* HEADER BANNER SLOT — strictly below navigation and above artwork showcase */}
+            <MonetagAdSlot
+              placement="header"
+              zoneId={monetagConfig.headerBannerZoneId}
+              domain={monetagConfig.domain}
+            />
+
             {/* HERO — SINGLE EXCLUSIVE MASTERPIECE */}
             <section
               id="masterpiece"
@@ -302,13 +355,32 @@ function DarkApp() {
               </div>
             </section>
 
-            {/* BITCOIN MANUAL PAYMENT SECTION */}
+            {/* RESPONSIVE AD SLOTS — mutually exclusive (Desktop >= 1024px vs Mobile < 1024px), away from artwork and Bitcoin QR */}
+            <MonetagAdSlot
+              placement="desktop"
+              zoneId={monetagConfig.desktopAdZoneId}
+              domain={monetagConfig.domain}
+            />
+            <MonetagAdSlot
+              placement="mobile"
+              zoneId={monetagConfig.mobileAdZoneId}
+              domain={monetagConfig.domain}
+            />
+
+            {/* BITCOIN MANUAL PAYMENT SECTION (strictly isolated from advertising) */}
             <PaymentSection
               config={config}
               user={user}
               authReady={authReady}
               isExpanded={paymentExpanded}
               onExpand={() => setPaymentExpanded(true)}
+            />
+
+            {/* FOOTER BANNER SLOT — strictly after acquisition desk and above footer */}
+            <MonetagAdSlot
+              placement="footer"
+              zoneId={monetagConfig.footerBannerZoneId}
+              domain={monetagConfig.domain}
             />
           </>
         )}

@@ -339,6 +339,83 @@
         }
       },
       "required": ["uid", "email", "addedAt", "addedBy"]
+    },
+    "MonetagConfig": {
+      "title": "MonetagConfig",
+      "description": "Public Monetag advertising integration settings controlled strictly by administrators. Contains no private API keys or arbitrary script HTML.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "siteVerified": { "type": "boolean" },
+        "siteApproved": { "type": "boolean" },
+        "publisherId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+        },
+        "serviceWorkerZoneId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$"
+        },
+        "serviceWorkerEnabled": { "type": "boolean" },
+        "headerBannerEnabled": { "type": "boolean" },
+        "headerBannerZoneId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$"
+        },
+        "footerBannerEnabled": { "type": "boolean" },
+        "footerBannerZoneId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$"
+        },
+        "desktopAdEnabled": { "type": "boolean" },
+        "desktopAdZoneId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$"
+        },
+        "mobileAdEnabled": { "type": "boolean" },
+        "mobileAdZoneId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$"
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "enabled",
+        "siteVerified",
+        "siteApproved",
+        "publisherId",
+        "domain",
+        "serviceWorkerZoneId",
+        "serviceWorkerEnabled",
+        "headerBannerEnabled",
+        "headerBannerZoneId",
+        "footerBannerEnabled",
+        "footerBannerZoneId",
+        "desktopAdEnabled",
+        "desktopAdZoneId",
+        "mobileAdEnabled",
+        "mobileAdZoneId",
+        "updatedAt",
+        "updatedBy"
+      ]
     }
   },
   "firestore": {
@@ -365,6 +442,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },
       "description": "Additional authorized admin accounts."
+    },
+    "/config/monetag": {
+      "schema": { "$ref": "#/entities/MonetagConfig" },
+      "description": "Admin-managed Monetag publisher configuration, approval flags, and numeric zone IDs."
     }
   }
 }

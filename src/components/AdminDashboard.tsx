@@ -59,9 +59,12 @@ import {
   downloadAssetBlob,
   loadQrImagePreservingOriginal,
 } from '../lib/media';
+import { MonetagAdminPanel } from './MonetagAdminPanel';
 import type {
   DownloadEntitlement,
   MasterVault,
+  MonetagConfig,
+  MonetagSwStatus,
   PaymentSubmission,
   ProofImage,
   PublicConfig,
@@ -70,15 +73,21 @@ import type {
 
 interface AdminDashboardProps {
   config: PublicConfig;
+  monetagConfig: MonetagConfig;
+  swStatus: MonetagSwStatus;
+  swMessage: string;
   user: User | null;
   authReady: boolean;
   onBackToGallery: () => void;
 }
 
-type AdminTab = 'submissions' | 'wallet' | 'access';
+type AdminTab = 'submissions' | 'wallet' | 'access' | 'monetag';
 
 export function AdminDashboard({
   config,
+  monetagConfig,
+  swStatus,
+  swMessage,
   user,
   authReady,
   onBackToGallery,
@@ -724,6 +733,7 @@ export function AdminDashboard({
             ['submissions', 'Payment Submissions'],
             ['wallet', 'Wallet & QR Settings'],
             ['access', 'Download Access & Vault'],
+            ['monetag', 'Monetag Ads'],
           ] as Array<[AdminTab, string]>
         ).map(([id, label]) => (
           <button
@@ -1292,6 +1302,16 @@ export function AdminDashboard({
             </button>
           </form>
         </div>
+      )}
+
+      {/* TAB 4: MONETAG ADS */}
+      {tab === 'monetag' && (
+        <MonetagAdminPanel
+          config={monetagConfig}
+          adminUid={user.uid}
+          swStatus={swStatus}
+          swMessage={swMessage}
+        />
       )}
 
       {/* VERIFICATION DRAWER MODAL */}

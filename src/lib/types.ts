@@ -70,3 +70,25 @@ export interface AdminRecord {
   addedAt?: Timestamp;
   addedBy: string;
 }
+
+export interface MonetagConfig {
+  enabled: boolean;
+  siteVerified: boolean;
+  siteApproved: boolean;
+  publisherId: string;
+  domain: string;
+  serviceWorkerZoneId: string;
+  serviceWorkerEnabled: boolean;
+  headerBannerEnabled: boolean;
+  headerBannerZoneId: string;
+  footerBannerEnabled: boolean;
+  footerBannerZoneId: string;
+  desktopAdEnabled: boolean;
+  desktopAdZoneId: string;
+  mobileAdEnabled: boolean;
+  mobileAdZoneId: string;
+  updatedAt?: Timestamp;
+  updatedBy?: string;
+}
+
+export type MonetagSwStatus = 'idle' | 'paused' | 'registering' | 'registered' | 'unsupported' | 'error';

@@ -1,4 +1,4 @@
-import type { MasterVault, PublicConfig } from './types';
+import type { MasterVault, MonetagConfig, PublicConfig } from './types';
 
 export const ARTWORK_IMAGE_PATH = '/src/assets/images/the_dark_king_1798560304695.jpg';
 export const ARTWORK_TITLE = 'THE DARK KING';
@@ -18,6 +18,15 @@ export const REGEX_BTC_ADDRESS = /^(bc1[a-zA-HJ-NP-Z0-9]{25,87}|[13][a-km-zA-HJ-
 export const REGEX_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const REGEX_SAFE_IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 export const REGEX_HTTPS_URL = /^https:\/\/[^\s]+$/;
+export const REGEX_MONETAG_PUBLISHER = /^[a-zA-Z0-9_-]{0,64}$/;
+export const REGEX_MONETAG_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}$/;
+export const REGEX_MONETAG_ZONE = /^[0-9]{0,20}$/;
+
+// Verified values directly from user-uploaded /public/assets/aistudio/sw_fabbdc05.js
+export const MONETAG_SW_PATH = '/assets/aistudio/sw_fabbdc05.js';
+export const MONETAG_SW_SCOPE = '/assets/aistudio/';
+export const MONETAG_DEFAULT_DOMAIN = '5gvci.com';
+export const MONETAG_DEFAULT_SW_ZONE_ID = '12599073';
 
 // Size bounds synchronized with firebase-blueprint.json and firestore.rules
 export const LIMITS = {
@@ -49,6 +58,24 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   instructions:
     'Send Bitcoin using the Bitcoin mainnet network only to the exact receiving address above. Do not send wrapped BTC, Lightning invoices, or assets on any other chain. Save your 64-character Transaction ID (TXID) and an optional payment screenshot from your wallet. After you submit your proof, the DARK administrator manually checks the transaction on the Bitcoin blockchain. Artwork download access unlocks strictly after administrator approval.',
   downloadsEnabled: true,
+};
+
+export const DEFAULT_MONETAG_CONFIG: MonetagConfig = {
+  enabled: true,
+  siteVerified: true,
+  siteApproved: true,
+  publisherId: '',
+  domain: MONETAG_DEFAULT_DOMAIN,
+  serviceWorkerZoneId: MONETAG_DEFAULT_SW_ZONE_ID,
+  serviceWorkerEnabled: true,
+  headerBannerEnabled: true,
+  headerBannerZoneId: '',
+  footerBannerEnabled: true,
+  footerBannerZoneId: '',
+  desktopAdEnabled: true,
+  desktopAdZoneId: '',
+  mobileAdEnabled: true,
+  mobileAdZoneId: '',
 };
 
 export const DEFAULT_MASTER_VAULT: MasterVault = {
